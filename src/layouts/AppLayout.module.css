@@ -1,21 +1,65 @@
 .shell {
   display: flex;
   height: 100%;
+  overflow: hidden;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
 }
 
 .content {
   flex: 1;
-  min-width: 0;
-  overflow: auto;
-  padding: var(--space-6);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 var(--space-8);
+  outline: none;
 }
 
-@media (max-width: 720px) {
-  .shell {
-    flex-direction: column;
+.inner {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.skip {
+  position: fixed;
+  top: -100px;
+  left: var(--space-4);
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 700;
+}
+
+.skip:focus {
+  top: var(--space-4);
+  color: var(--color-accent-contrast);
+}
+
+.overlay {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .content {
+    padding: 0 var(--space-4);
   }
 
-  .content {
-    padding: var(--space-4);
+  .overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    border: 0;
+    background: rgba(8, 9, 6, 0.62);
+    backdrop-filter: blur(2px);
   }
 }

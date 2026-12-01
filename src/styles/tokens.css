@@ -1,45 +1,111 @@
+/*
+ * Colkt design tokens — brand identity.
+ *
+ * The application is dark by default (matching the Colkt brand environment).
+ * A light theme is available by setting `data-theme="light"` on the root
+ * element; it is not enabled automatically yet.
+ *
+ * Brand: lime #C6F432 primary, coral #FF6B4A secondary, mint #7CE0C3 accent.
+ * Type: DM Sans for UI, Bricolage Grotesque 800 for brand moments.
+ */
 :root {
-  --color-bg: #ffffff;
-  --color-bg-subtle: #f5f5f7;
-  --color-surface: #ffffff;
-  --color-border: #e2e2e6;
-  --color-text: #1d1d1f;
-  --color-text-muted: #6e6e73;
-  --color-accent: #3a5fcd;
-  --color-accent-hover: #2f4db3;
-  --color-danger: #c0392b;
+  /* Brand palette (theme-independent) */
+  --brand-lime: #c6f432;
+  --brand-coral: #ff6b4a;
+  --brand-mint: #7ce0c3;
+  --gradient-brand: linear-gradient(90deg, #c6f432, #7ce0c3);
 
+  /* Dark theme (default) */
+  --color-bg: #0e0f0c;
+  --color-bg-subtle: #131510;
+  --color-surface: #181a15;
+  --color-surface-raised: #1f221b;
+  --color-surface-hover: #23261f;
+  --color-border: #2a2d24;
+  --color-border-strong: #3a3e32;
+
+  --color-text: #f1f2e9;
+  --color-text-muted: #a0a395;
+  --color-text-faint: #6f7266;
+
+  --color-accent: #c6f432;
+  --color-accent-fill: #c6f432;
+  --color-accent-hover: #d4ff4f;
+  --color-accent-contrast: #12140f;
+  --color-secondary: #ff6b4a;
+  --color-tertiary: #7ce0c3;
+  --color-danger: #ff6b4a;
+  --color-success: #7ce0c3;
+  --color-warning: #ffb84a;
+
+  /* Typography */
   --font-sans:
-    system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    'DM Sans', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-display:
+    'Bricolage Grotesque', 'DM Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
 
+  --font-size-xs: 0.6875rem;
   --font-size-sm: 0.8125rem;
   --font-size-base: 0.9375rem;
   --font-size-lg: 1.125rem;
   --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-size-3xl: 2.75rem;
 
+  --line-height-tight: 1.15;
+  --line-height-base: 1.4667;
+
+  /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
+  --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
 
+  /* Radii — firm, deliberately small */
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.02), 0 10px 30px rgba(0, 0, 0, 0.28);
+  --shadow-pop: 0 20px 60px rgba(0, 0, 0, 0.45);
+
+  /* Layout */
+  --sidebar-width: 216px;
+  --topbar-height: 56px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #16171d;
-    --color-bg-subtle: #1e1f26;
-    --color-surface: #22232b;
-    --color-border: #35363f;
-    --color-text: #ececf1;
-    --color-text-muted: #9a9aa5;
-    --color-accent: #8aa4f0;
-    --color-accent-hover: #a3b6f5;
-    --color-danger: #e06c5f;
-  }
+:root[data-theme='light'] {
+  --color-bg: #f3f2ea;
+  --color-bg-subtle: #ecebe1;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-hover: #f6f6ee;
+  --color-border: #e0dfd3;
+  --color-border-strong: #cbcabd;
+
+  --color-text: #12140f;
+  --color-text-muted: #65685c;
+  --color-text-faint: #74776a;
+
+  --color-accent: #7faf17;
+  --color-accent-fill: #c6f432;
+  --color-accent-hover: #d4ff4f;
+  --color-accent-contrast: #12140f;
+
+  --color-secondary: #cf4a2b;
+  --color-tertiary: #1f7f68;
+  --color-danger: #c2452a;
+  --color-success: #1f7a63;
+  --color-warning: #8a5a00;
+
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.02), 0 10px 30px rgba(20, 22, 15, 0.06);
 }
