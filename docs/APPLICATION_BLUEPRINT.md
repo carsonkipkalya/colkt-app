@@ -379,18 +379,20 @@ Component rules:
 ## 8. Data, State, and Backend Boundary
 
 - Rust remains the owner of the database, persistence, and domain rules.
-- The current interface renders **explicit sample data** from
-  `src/data/sample-library.ts`. A visible Home notice says so.
+- Library entries and the Home library stats and recently-added shelf read from
+  SQLite through typed commands. Watchlist, Reading, Crates, Local, and the Home
+  tracking shelves still render **explicit sample data** from
+  `src/data/sample-library.ts`. A visible notice says which parts are samples.
 - Library CRUD commands (`list_media_items`, `get_media_item`,
   `create_media_item`, `update_media_item`, `delete_media_item`) are implemented
   with structured `AppError`s and typed contracts in
-  `src/types/library.ts`. Screens still read sample content until they are wired
-  to those commands.
+  `src/types/library.ts`; the Library screen uses them for create, edit, delete,
+  search, and listing.
 - No frontend screen writes to SQLite directly.
 - Row customisation and crate creation are session-only UI state. They must not
   be mistaken for persistence.
-- Search and filtering will move fully to Rust queries when the screens are
-  wired; the current client predicates are intentionally simple.
+- Search is handled by the Rust query for library entries. Client predicates
+  remain only for sample-backed shelves.
 
 ---
 

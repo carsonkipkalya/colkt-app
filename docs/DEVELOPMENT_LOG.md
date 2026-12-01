@@ -120,6 +120,22 @@ Implemented in `src-tauri/src/library/` and `src-tauri/src/commands/library.rs`:
 Screens still render labelled sample content. Wiring them to these commands
 belongs to the next phase so tracking and crate data can land in the same pass.
 
+## Phase 3b: Library Screen Wiring (Completed 2026-12-01)
+
+- `src/hooks/useLibrary.ts` loads all pages through the typed commands with
+  loading and structured-error state. Plain-browser runs use a read-only sample
+  adapter so the interface remains reviewable outside Tauri; writes stay
+  disabled and are explained in the UI.
+- `src/pages/Library.tsx` now lists live entries, supports shelf/grid views,
+  row reordering and hiding, search through the backend, and create, edit, and
+  delete flows with inline validation and a two-step delete confirmation.
+- `src/pages/Home.tsx` reads the library count, type breakdown, local-file
+  count, and recently-added shelf from the same commands. Tracking and crate
+  shelves remain sample content and are disclosed by a notice.
+- The sidebar and header counts refresh after library writes.
+- Shared summary-to-card mapping lives in `src/data/library-view.ts`.
+- Tests: pagination, custom sort, and summary mapping units (7 new tests).
+
 ## Phase 4: Library Screens & First-Run Data (Planned)
 
 ## Phase 5: Resource Linking (Planned)
@@ -138,7 +154,7 @@ belongs to the next phase so tracking and crate data can land in the same pass.
 |-------|--------|----------|
 | `npm run lint` | pass | 2026-12-01 |
 | `npm run build` | pass | 2026-12-01 |
-| `npm run test` | pass (3 files, 16 tests) | 2026-12-01 |
+| `npm run test` | pass (4 files, 23 tests) | 2026-12-01 |
 | `cargo fmt --check` | pass | 2026-12-01 |
 | `cargo clippy --all-targets -- -D warnings` | pass | 2026-12-01 |
 | `cargo test` | pass (26 tests) | 2026-12-01 |
@@ -146,13 +162,11 @@ belongs to the next phase so tracking and crate data can land in the same pass.
 
 ## Next
 
-1. Wire Library (and library-backed Home rows) to the typed commands, including
-   create/edit/delete flows and loading/error states.
-2. Add tracking commands and persist progress, then replace Watchlist/Reading
-   sample data.
-3. Add crate commands and persist crates and row customisation through
+1. Add tracking commands and persist progress, then replace Watchlist, Reading,
+   and the Home tracking shelves.
+2. Add crate commands and persist crates and row customisation through
    migrations.
-4. Replace the remaining `src/data/sample-library.ts` content and remove the
+3. Replace the remaining `src/data/sample-library.ts` content and remove the
    preview notice.
-5. Validate local file access (Linux portals, Android SAF) before enabling
+4. Validate local file access (Linux portals, Android SAF) before enabling
    scanning.

@@ -84,7 +84,7 @@ This roadmap organizes Colkt's V1 development into 9 dependency-aware phases. Ea
 **Testing:** Component unit tests, visual inspection, responsive breakpoint testing
 
 **Status:** Shell, brand layer, and all seven screens implemented (2026-12-01).
-Data is labelled sample content until Phase 3/4 commands exist.
+Library data is live; tracking and crate shelves remain labelled sample content.
 
 ---
 
@@ -155,9 +155,10 @@ Data is labelled sample content until Phase 3/4 commands exist.
 
 **Testing:** Rust integration tests, frontend component tests, end-to-end library flow
 
-**Status:** Backend CRUD, validation, and typed IPC contracts implemented
-(2026-12-01). Screens still use labelled sample content; wiring and
-create/edit/delete UI flows are the next step.
+**Status:** Backend CRUD, validation, typed IPC contracts, and Library screen
+wiring implemented (2026-12-01). Create, edit, delete, search, shelf/grid views,
+and row customisation work against the backend in the desktop runtime. Tracking
+and crate shelves still use labelled sample content.
 
 ---
 

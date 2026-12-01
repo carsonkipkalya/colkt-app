@@ -375,8 +375,10 @@ It must not delete original files. Local resource records must not be deleted me
 The five commands above are implemented in
 `src-tauri/src/commands/library.rs`, with domain logic in
 `src-tauri/src/library/service.rs` and typed frontend wrappers in
-`src/services/library.ts`. The user-facing screens still render labelled sample
-content until tracking, crates, and local-resource wiring land.
+`src/services/library.ts`. The Library screen and the Home library stats and
+recently-added shelf read through these wrappers. Home tracking and crate
+shelves, Watchlist, Reading, Crates, and Local still render labelled sample
+content until their commands land.
 
 The backend validates:
 
