@@ -111,6 +111,8 @@ Implemented in `src-tauri/src/library/` and `src-tauri/src/commands/library.rs`:
   resource links while preserving `local_resource` records and original files.
 - Typed frontend contracts in `src/types/library.ts`, command mapping in
   `src/types/commands.ts`, and wrappers in `src/services/library.ts`.
+- Identifiers are backend-generated opaque TEXT values (prefix + timestamp +
+  process + counter), not UUIDs; `docs/DATABASE.md` now records this convention.
 - Tests: 11 new Rust tests covering CRUD, show seasons/episodes, book editions,
   filtering/search/sort/paging, local-resource summaries, validation, cascade
   behaviour, and update null semantics; 4 new frontend service tests.
