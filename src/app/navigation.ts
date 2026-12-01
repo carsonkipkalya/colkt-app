@@ -96,4 +96,6 @@ export interface PageProps {
   query: string
   filter: ContentFilter
   onNavigate: (screen: Screen) => void
+  /** Called after a write so the shell can refresh its library count. */
+  onLibraryChanged?: () => void
 }

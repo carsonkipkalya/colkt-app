@@ -6,26 +6,15 @@
  * real Tauri command results once Phase 4 (Library CRUD) lands.
  */
 
-export type MediaKind = 'movie' | 'show' | 'book'
+import type { MediaCardItem, MediaKind, MediaStatus } from '../types/media-view'
 
-export type MediaStatus = 'watching' | 'reading' | 'up-next' | 'finished'
+export type { MediaCardItem, MediaKind, MediaStatus }
+export { KIND_LABEL, formatRating } from '../types/media-view'
 
-export interface MediaItem {
-  id: string
-  title: string
-  kind: MediaKind
+export interface MediaItem extends MediaCardItem {
   year: number
   creator: string
   status: MediaStatus
-  /** 0–1 completion, omitted when nothing has been started. */
-  progress?: number
-  /** Human label such as "S2 · E4" or "p. 118 of 245". */
-  progressLabel?: string
-  /** Video ratings are /10, book ratings are /5. */
-  rating?: number
-  local: boolean
-  /** Poster gradient pair, kept local so the preview works offline. */
-  poster: [string, string]
 }
 
 export interface Crate {
@@ -384,13 +373,6 @@ export const SAMPLE_LOCAL_FILES: LocalFile[] = [
   },
 ]
 
-export const KIND_LABEL: Record<MediaKind, string> = {
-  movie: 'Film',
-  show: 'Show',
-  book: 'Book',
-}
-
-/** Total run time of watched material, used for the Home overview. */
 export const WATCHED_THIS_MONTH = '18h 40m'
 
 export const LAST_SCAN = 'Today, 09:42'
@@ -410,9 +392,4 @@ export function matchesQuery(item: { title: string; creator?: string }, query: s
     item.title.toLowerCase().includes(needle) ||
     (item.creator?.toLowerCase().includes(needle) ?? false)
   )
-}
-
-export function formatRating(item: MediaItem): string | null {
-  if (item.rating == null) return null
-  return item.kind === 'book' ? `${item.rating} / 5` : `${item.rating} / 10`
 }

@@ -5,20 +5,23 @@ import { EmptyState } from '../components/content/EmptyState'
 import { MediaCard } from '../components/data-display/MediaCard'
 import { Icon } from '../components/icons/Icon'
 import { Button } from '../components/ui/Button'
-import {
-  isCinema,
-  matchesQuery,
-  SAMPLE_LIBRARY,
-  type MediaItem,
-  type MediaKind,
-} from '../data/sample-library'
+import type { MediaKind } from '../data/sample-library'
+import { summaryKind, toCard } from '../data/library-view'
+import { useLibrary } from '../hooks/useLibrary'
+import type { MediaItemSummary } from '../types/library'
+import type { MediaCardItem } from '../types/media-view'
 import { SCREEN_META, type ContentFilter, type PageProps } from '../app/navigation'
+import { CreateTitleForm } from './library/CreateTitleForm'
+import { TitleEditor } from './library/TitleEditor'
 import dataStyles from '../components/data-display/data-display.module.css'
 import styles from './pages.module.css'
 
 type RowId = 'books' | 'films' | 'shows'
 
-const ROW_META: Record<RowId, { label: string; kind: MediaKind; empty: string }> = {
+const ROW_META: Record<
+  RowId,
+  { label: string; kind: MediaKind; empty: string }
+> = {
   books: {
     label: 'Books',
     kind: 'book',
@@ -44,21 +47,28 @@ function rowAllowed(row: RowId, filter: ContentFilter): boolean {
   return true
 }
 
-function itemsForRow(row: RowId, query: string, filter: ContentFilter): MediaItem[] {
-  const kind = ROW_META[row].kind
-  return SAMPLE_LIBRARY.filter((item) => {
-    if (item.kind !== kind) return false
-    if (filter === 'local' && !item.local) return false
-    if (filter === 'cinema' && !isCinema(item)) return false
-    return matchesQuery(item, query)
-  })
+function itemsForRow(
+  row: RowId,
+  items: MediaItemSummary[],
+  filter: ContentFilter,
+): MediaCardItem[] {
+  return items
+    .filter((item) => {
+      if (summaryKind(item) !== ROW_META[row].kind) return false
+      if (filter === 'local' && !item.hasLocalFiles) return false
+      return true
+    })
+    .map(toCard)
 }
 
-export function Library({ query, filter }: PageProps) {
+export function Library({ query, filter, onLibraryChanged }: PageProps) {
+  const library = useLibrary(query)
   const [order, setOrder] = useState<RowId[]>(DEFAULT_ORDER)
   const [hidden, setHidden] = useState<RowId[]>([])
   const [managing, setManaging] = useState(false)
   const [view, setView] = useState<'shelf' | 'grid'>('shelf')
+  const [creating, setCreating] = useState(false)
+  const [selected, setSelected] = useState<MediaItemSummary | null>(null)
 
   const searchActive = query.trim().length > 0
 
@@ -79,11 +89,24 @@ export function Library({ query, filter }: PageProps) {
     )
   }
 
+  function reportChange() {
+    library.reload()
+    onLibraryChanged?.()
+  }
+
   const allowedRows = order.filter(
     (row) => rowAllowed(row, filter) && !hidden.includes(row),
   )
 
-  const visibleItems = allowedRows.flatMap((row) => itemsForRow(row, query, filter))
+  const visibleItems = allowedRows.flatMap((row) =>
+    itemsForRow(row, library.items, filter),
+  )
+
+  const showEmptyLibrary =
+    !library.loading &&
+    !library.error &&
+    !searchActive &&
+    library.items.length === 0
 
   return (
     <div className={styles['page-body']}>
@@ -92,24 +115,76 @@ export function Library({ query, filter }: PageProps) {
         title={SCREEN_META.library.title}
         subtitle={SCREEN_META.library.subtitle}
         actions={
-          <Button
-            variant={managing ? 'primary' : 'secondary'}
-            iconLeft={<Icon name="grid" size={15} />}
-            aria-pressed={managing}
-            onClick={() => setManaging((value) => !value)}
-          >
-            {managing ? 'Done' : 'Customise rows'}
-          </Button>
+          <div className={styles['header-actions']}>
+            <Button
+              variant="primary"
+              iconLeft={
+                <Icon name={creating ? 'close' : 'plus'} size={15} />
+              }
+              onClick={() => {
+                setCreating((value) => !value)
+                setSelected(null)
+              }}
+            >
+              {creating ? 'Cancel' : 'Add title'}
+            </Button>
+            <Button
+              variant={managing ? 'primary' : 'secondary'}
+              iconLeft={<Icon name="grid" size={15} />}
+              aria-pressed={managing}
+              onClick={() => setManaging((value) => !value)}
+            >
+              {managing ? 'Done' : 'Customise rows'}
+            </Button>
+          </div>
         }
       />
+
+      {library.preview ? (
+        <div className={styles['preview-banner']} role="note">
+          <span className={styles['preview-dot']} aria-hidden="true" />
+          <span>
+            Browser preview: these are sample titles. Launch the desktop app to
+            add, edit, or delete library entries.
+          </span>
+        </div>
+      ) : null}
+
+      {creating ? (
+        <CreateTitleForm
+          preview={library.preview}
+          onCancel={() => setCreating(false)}
+          onCreated={() => {
+            setCreating(false)
+            reportChange()
+          }}
+        />
+      ) : null}
+
+      {selected ? (
+        <TitleEditor
+          key={selected.id}
+          summary={selected}
+          preview={library.preview}
+          onClose={() => setSelected(null)}
+          onChanged={() => {
+            setSelected(null)
+            reportChange()
+          }}
+        />
+      ) : null}
 
       <div className={styles.toolbar}>
         <div className={styles['toolbar-group']}>
           <span className={styles['toolbar-label']}>Shelf</span>
           <span className={styles['toolbar-note']}>
-            {searchActive ? 'Matching ' : ''}
-            {visibleItems.length} {visibleItems.length === 1 ? 'title' : 'titles'} across{' '}
-            {allowedRows.length} {allowedRows.length === 1 ? 'row' : 'rows'}
+            {library.loading
+              ? 'Loading your library…'
+              : `${searchActive ? 'Matching ' : ''}${
+                  visibleItems.length
+                } ${visibleItems.length === 1 ? 'title' : 'titles'} across ${
+                  allowedRows.length
+                } ${allowedRows.length === 1 ? 'row' : 'rows'}`}
           </span>
         </div>
         <span className={styles['toolbar-spacer']} />
@@ -146,7 +221,7 @@ export function Library({ query, filter }: PageProps) {
           <div className={styles['manage-rows']}>
             {order.map((row, index) => {
               const isHidden = hidden.includes(row)
-              const count = itemsForRow(row, query, filter).length
+              const count = itemsForRow(row, library.items, filter).length
               return (
                 <div
                   key={row}
@@ -196,70 +271,126 @@ export function Library({ query, filter }: PageProps) {
         </div>
       ) : null}
 
-      {allowedRows.length === 0 ? (
+      {library.error ? (
+        <div className={styles['notice-error']} role="alert">
+          <div>
+            <strong>The library could not be loaded.</strong>
+            <p>{library.error.message}</p>
+          </div>
+          <Button variant="secondary" onClick={library.reload}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+
+      {library.loading ? (
+        <p className={styles['row-empty']}>Loading your library…</p>
+      ) : null}
+
+      {showEmptyLibrary ? (
         <div className={styles['empty-wrap']}>
           <EmptyState
             icon="library"
-            title="Every row is hidden"
-            description="Show a row from Customise rows, or clear the current filter."
+            title="Your library is empty"
+            description="Add the first film, show, or book. Colkt will keep the entry even when no local file is linked."
             action={
-              <Button variant="secondary" onClick={() => setManaging(true)}>
-                Customise rows
+              <Button
+                variant="primary"
+                iconLeft={<Icon name="plus" size={15} />}
+                onClick={() => setCreating(true)}
+              >
+                Add title
               </Button>
             }
           />
         </div>
-      ) : (
-        allowedRows.map((row) => {
-          const items = itemsForRow(row, query, filter)
-          const headingAction = managing ? (
-            <span className={styles['manage-actions']}>
-              <button
-                type="button"
-                className={styles['icon-button']}
-                aria-label={`Hide ${ROW_META[row].label}`}
-                onClick={() => toggleRow(row)}
-              >
-                <Icon name="close" size={14} />
-              </button>
-            </span>
-          ) : undefined
+      ) : null}
 
-          if (view === 'grid') {
-            return (
-              <section key={row}>
-                <SectionHeading
-                  title={ROW_META[row].label}
-                  meta={`${items.length} titles`}
-                  action={headingAction}
-                />
-                {items.length > 0 ? (
-                  <div className={dataStyles['media-grid']}>
-                    {items.map((item) => (
-                      <MediaCard key={item.id} item={item} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className={styles['row-empty']}>{ROW_META[row].empty}</p>
-                )}
-              </section>
-            )
-          }
-
-          return (
-            <Shelf
-              key={row}
-              title={ROW_META[row].label}
-              meta={`${items.length} titles`}
-              action={headingAction}
-              items={items}
-              emptyMessage={ROW_META[row].empty}
+      {!library.loading && !library.error && !showEmptyLibrary ? (
+        allowedRows.length === 0 ? (
+          <div className={styles['empty-wrap']}>
+            <EmptyState
+              icon="library"
+              title="Every row is hidden"
+              description="Show a row from Customise rows, or clear the current filter."
+              action={
+                <Button variant="secondary" onClick={() => setManaging(true)}>
+                  Customise rows
+                </Button>
+              }
             />
-          )
-        })
-      )}
+          </div>
+        ) : (
+          allowedRows.map((row) => {
+            const items = itemsForRow(row, library.items, filter)
+            const headingAction = managing ? (
+              <span className={styles['manage-actions']}>
+                <button
+                  type="button"
+                  className={styles['icon-button']}
+                  aria-label={`Hide ${ROW_META[row].label}`}
+                  onClick={() => toggleRow(row)}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </span>
+            ) : undefined
 
-      {searchActive && allowedRows.length > 0 && visibleItems.length === 0 ? (
+            if (view === 'grid') {
+              return (
+                <section key={row}>
+                  <SectionHeading
+                    title={ROW_META[row].label}
+                    meta={`${items.length} titles`}
+                    action={headingAction}
+                  />
+                  {items.length > 0 ? (
+                    <div className={dataStyles['media-grid']}>
+                      {items.map((item) => (
+                        <MediaCard
+                          key={item.id}
+                          item={item}
+                          onOpen={(card) => {
+                            const summary = library.items.find(
+                              (entry) => entry.id === card.id,
+                            )
+                            if (summary) setSelected(summary)
+                          }}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className={styles['row-empty']}>{ROW_META[row].empty}</p>
+                  )}
+                </section>
+              )
+            }
+
+            return (
+              <Shelf
+                key={row}
+                title={ROW_META[row].label}
+                meta={`${items.length} titles`}
+                action={headingAction}
+                items={items}
+                emptyMessage={ROW_META[row].empty}
+                onOpen={(card) => {
+                  const summary = library.items.find(
+                    (entry) => entry.id === card.id,
+                  )
+                  if (summary) setSelected(summary)
+                }}
+              />
+            )
+          })
+        )
+      ) : null}
+
+      {searchActive &&
+      !library.loading &&
+      !library.error &&
+      allowedRows.length > 0 &&
+      visibleItems.length === 0 ? (
         <div className={styles['empty-wrap']}>
           <EmptyState
             icon="search"

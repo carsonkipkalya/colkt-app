@@ -4,6 +4,7 @@ import {
   createMediaItem,
   deleteMediaItem,
   getMediaItem,
+  listAllMediaItems,
   listMediaItems,
   updateMediaItem,
 } from './library'
@@ -83,5 +84,64 @@ describe('library service', () => {
       'update_media_item',
       { input: updateInput },
     )
+  })
+
+  it('pages through all entries until the reported total', async () => {
+    const first = {
+      id: 'med_1',
+      mediaType: 'book' as const,
+      title: 'A',
+      posterUri: null,
+      releaseYear: null,
+      hasLocalFiles: false,
+    }
+    const second = { ...first, id: 'med_2', title: 'B' }
+    const third = { ...first, id: 'med_3', title: 'C' }
+
+    mockedInvokeCommand
+      .mockResolvedValueOnce({ items: [first, second], total: 3 })
+      .mockResolvedValueOnce({ items: [third], total: 3 })
+
+    const result = await listAllMediaItems('  a  ')
+
+    expect(result.total).toBe(3)
+    expect(result.items.map((item) => item.id)).toEqual([
+      'med_1',
+      'med_2',
+      'med_3',
+    ])
+    expect(mockedInvokeCommand).toHaveBeenNthCalledWith(
+      1,
+      'list_media_items',
+      {
+        query: { search: 'a', sort: 'title', offset: 0, limit: 200 },
+      },
+    )
+    expect(mockedInvokeCommand).toHaveBeenNthCalledWith(
+      2,
+      'list_media_items',
+      {
+        query: { search: 'a', sort: 'title', offset: 2, limit: 200 },
+      },
+    )
+  })
+
+  it('returns an empty page without a second request', async () => {
+    mockedInvokeCommand.mockResolvedValueOnce({ items: [], total: 0 })
+
+    const result = await listAllMediaItems()
+
+    expect(result).toEqual({ items: [], total: 0 })
+    expect(mockedInvokeCommand).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes a requested sort through every page', async () => {
+    mockedInvokeCommand.mockResolvedValueOnce({ items: [], total: 0 })
+
+    await listAllMediaItems(undefined, 'added')
+
+    expect(mockedInvokeCommand).toHaveBeenCalledWith('list_media_items', {
+      query: { search: undefined, sort: 'added', offset: 0, limit: 200 },
+    })
   })
 })

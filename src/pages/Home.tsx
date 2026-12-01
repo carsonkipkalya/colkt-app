@@ -12,6 +12,8 @@ import {
   SAMPLE_LIBRARY,
   type MediaItem,
 } from '../data/sample-library'
+import { matchesSummaryQuery, summaryMatchesFilter, toCard } from '../data/library-view'
+import { useLibrary } from '../hooks/useLibrary'
 import { SCREEN_META, type ContentFilter, type PageProps } from '../app/navigation'
 import styles from './pages.module.css'
 
@@ -25,14 +27,10 @@ function visible(items: MediaItem[], query: string, filter: ContentFilter): Medi
   })
 }
 
-const RECENTLY_ADDED_IDS = [
-  'the-taste-of-things',
-  'klara-and-the-sun',
-  'slow-horses',
-  'decision-to-leave',
-]
+const RECENTLY_ADDED_LIMIT = 4
 
 export function Home({ query, filter, onNavigate }: PageProps) {
+  const library = useLibrary('', 'added')
   const cinemaAllowed = filter === 'all' || filter === 'cinema' || filter === 'local'
   const booksAllowed = filter === 'all' || filter === 'books' || filter === 'local'
   const searchActive = query.trim().length > 0
@@ -57,11 +55,13 @@ export function Home({ query, filter, onNavigate }: PageProps) {
     query,
     filter,
   ).slice(0, 5)
-  const recentlyAdded = visible(
-    SAMPLE_LIBRARY.filter((item) => RECENTLY_ADDED_IDS.includes(item.id)),
-    query,
-    filter,
-  )
+  const recentlyAdded = library.items
+    .filter(
+      (item) =>
+        matchesSummaryQuery(item, query) && summaryMatchesFilter(item, filter),
+    )
+    .slice(0, RECENTLY_ADDED_LIMIT)
+    .map(toCard)
   const crates = SAMPLE_CRATES.filter((crate) => {
     const needle = query.trim().toLowerCase()
     return !needle || crate.name.toLowerCase().includes(needle)
@@ -76,10 +76,10 @@ export function Home({ query, filter, onNavigate }: PageProps) {
   const readingNow = SAMPLE_LIBRARY.filter(
     (item) => item.kind === 'book' && item.status === 'reading',
   ).length
-  const localCount = SAMPLE_LIBRARY.filter((item) => item.local).length
-  const films = SAMPLE_LIBRARY.filter((item) => item.kind === 'movie').length
-  const shows = SAMPLE_LIBRARY.filter((item) => item.kind === 'show').length
-  const books = SAMPLE_LIBRARY.filter((item) => item.kind === 'book').length
+  const localCount = library.items.filter((item) => item.hasLocalFiles).length
+  const films = library.items.filter((item) => item.mediaType === 'movie').length
+  const shows = library.items.filter((item) => item.mediaType === 'tv_show').length
+  const books = library.items.filter((item) => item.mediaType === 'book').length
 
   const visibleSections =
     (cinemaAllowed ? watching.length + upNextWatching.length : 0) +
@@ -107,15 +107,16 @@ export function Home({ query, filter, onNavigate }: PageProps) {
       <div className={styles['preview-banner']} role="note">
         <span className={styles['preview-dot']} aria-hidden="true" />
         <span>
-          This is a preview of Colkt running on sample content. Your library is
-          stored on-device from the next phase onwards.
+          {library.preview
+            ? 'Browser preview: library entries are sample titles. Run the desktop app to add, edit, or delete them.'
+            : 'Library entries are saved on this device. Tracking, crates, and local-file data are still sample previews.'}
         </span>
       </div>
 
       <div className={styles['stat-grid']}>
         <div className={styles['stat-card']}>
           <div className={styles['stat-label']}>In the library</div>
-          <div className={styles['stat-value']}>{SAMPLE_LIBRARY.length}</div>
+          <div className={styles['stat-value']}>{library.items.length}</div>
           <div className={styles['stat-detail']}>
             {films} films · {shows} shows · {books} books
           </div>
@@ -241,7 +242,7 @@ export function Home({ query, filter, onNavigate }: PageProps) {
       {recentlyAdded.length > 0 ? (
         <Shelf
           title="Recently added"
-          meta="Last 7 days"
+          meta={`${recentlyAdded.length} newest`}
           items={recentlyAdded}
           action={
             <Button

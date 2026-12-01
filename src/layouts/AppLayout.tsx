@@ -8,7 +8,7 @@ import { Watchlist } from '../pages/Watchlist'
 import { Reading } from '../pages/Reading'
 import { LocalMedia } from '../pages/LocalMedia'
 import { Settings } from '../pages/Settings'
-import { SAMPLE_LIBRARY } from '../data/sample-library'
+import { useLibraryCount } from '../hooks/useLibrary'
 import { watchSystemTheme } from '../services/theme'
 import {
   SCREEN_META,
@@ -22,6 +22,8 @@ export function AppLayout() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<ContentFilter>('all')
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [libraryRevision, setLibraryRevision] = useState(0)
+  const libraryCount = useLibraryCount(libraryRevision)
   const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -47,7 +49,13 @@ export function AppLayout() {
   }
 
   function renderScreen() {
-    const pageProps = { query, filter, onNavigate: navigate }
+    const pageProps = {
+      query,
+      filter,
+      onNavigate: navigate,
+      onLibraryChanged: () =>
+        setLibraryRevision((revision) => revision + 1),
+    }
     switch (screen) {
       case 'home':
         return <Home {...pageProps} />
@@ -77,7 +85,7 @@ export function AppLayout() {
         onSelect={navigate}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
-        itemCount={SAMPLE_LIBRARY.length}
+        itemCount={libraryCount}
       />
 
       {sidebarOpen ? (
@@ -97,7 +105,7 @@ export function AppLayout() {
           onFilterChange={setFilter}
           onMenuToggle={() => setSidebarOpen(true)}
           onOpenSettings={() => navigate('settings')}
-          itemCount={SAMPLE_LIBRARY.length}
+          itemCount={libraryCount}
         />
 
         <main
