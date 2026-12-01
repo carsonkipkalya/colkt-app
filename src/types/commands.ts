@@ -9,6 +9,15 @@
  * Keep payload types consistent with `docs/API.md` and the Rust command
  * signatures.
  */
+import type {
+  CreateMediaItemInput,
+  ListQuery,
+  MediaItemDetail,
+  MediaItemList,
+  MutationResult,
+  UpdateMediaItemInput,
+} from './library'
+
 export type PingResponse = {
   ok: true
 }
@@ -17,5 +26,25 @@ export interface CommandContracts {
   ping: {
     args: void
     result: PingResponse
+  }
+  list_media_items: {
+    args: { query?: ListQuery | null }
+    result: MediaItemList
+  }
+  get_media_item: {
+    args: { input: { id: string } }
+    result: MediaItemDetail
+  }
+  create_media_item: {
+    args: { input: CreateMediaItemInput }
+    result: MediaItemDetail
+  }
+  update_media_item: {
+    args: { input: UpdateMediaItemInput }
+    result: MediaItemDetail
+  }
+  delete_media_item: {
+    args: { input: { id: string } }
+    result: MutationResult
   }
 }

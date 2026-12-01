@@ -1,6 +1,7 @@
 pub mod commands;
 pub mod db;
 pub mod error;
+mod library;
 
 use tauri::Manager;
 
@@ -9,7 +10,14 @@ use crate::error::{AppError, ErrorCode};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![commands::app::ping])
+        .invoke_handler(tauri::generate_handler![
+            commands::app::ping,
+            commands::library::list_media_items,
+            commands::library::get_media_item,
+            commands::library::create_media_item,
+            commands::library::update_media_item,
+            commands::library::delete_media_item,
+        ])
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
