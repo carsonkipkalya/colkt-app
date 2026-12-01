@@ -96,7 +96,29 @@ This has been corrected by Phase 2a; only the backend boundary remains valid.
 - Rating and progress display components with tests
 - Media detail, editor, playback, and reader surfaces
 
-## Phase 4: Library CRUD (Planned)
+## Phase 3a: Library CRUD Backend (Completed 2026-12-01)
+
+Implemented in `src-tauri/src/library/` and `src-tauri/src/commands/library.rs`:
+
+- `command` layer: `list_media_items`, `get_media_item`, `create_media_item`,
+  `update_media_item`, `delete_media_item`.
+- Domain layer: validation (titles, years, runtimes, paging, season/episode
+  numbering, type-specific update fields) and transactional writes.
+- Repository layer: media items, movie/show/book extensions, seasons, episodes,
+  editions, default tracking rows, local-resource summaries, list filtering,
+  search over title/description, sorting, and pagination.
+- Deletion cascades through type-specific rows, tracking, crate memberships and
+  resource links while preserving `local_resource` records and original files.
+- Typed frontend contracts in `src/types/library.ts`, command mapping in
+  `src/types/commands.ts`, and wrappers in `src/services/library.ts`.
+- Tests: 11 new Rust tests covering CRUD, show seasons/episodes, book editions,
+  filtering/search/sort/paging, local-resource summaries, validation, cascade
+  behaviour, and update null semantics; 4 new frontend service tests.
+
+Screens still render labelled sample content. Wiring them to these commands
+belongs to the next phase so tracking and crate data can land in the same pass.
+
+## Phase 4: Library Screens & First-Run Data (Planned)
 
 ## Phase 5: Resource Linking (Planned)
 
@@ -114,22 +136,21 @@ This has been corrected by Phase 2a; only the backend boundary remains valid.
 |-------|--------|----------|
 | `npm run lint` | pass | 2026-12-01 |
 | `npm run build` | pass | 2026-12-01 |
-| `npm run test` | pass (2 files, 12 tests) | 2026-12-01 |
-| `cargo fmt --check` | pass | 2026-12-01 (earlier foundation) |
-| `cargo clippy -- -D warnings` | pass | 2026-12-01 (earlier foundation) |
-| `cargo test` | pass (15 tests) | 2026-12-01 (earlier foundation) |
+| `npm run test` | pass (3 files, 16 tests) | 2026-12-01 |
+| `cargo fmt --check` | pass | 2026-12-01 |
+| `cargo clippy --all-targets -- -D warnings` | pass | 2026-12-01 |
+| `cargo test` | pass (26 tests) | 2026-12-01 |
 | Browser visual check | Home, Library, Crates, Watchlist, Reading, Local, Settings; dark/light; drawer; search; filters; row customisation; crate creation | 2026-12-01 |
-
-Rust checks were not re-run for the interface-only changes; the Rust crate was
-not modified in Phase 2a.
 
 ## Next
 
-1. Implement Phase 4 Rust library commands and typed IPC reads for the seven
-   screens.
-2. Persist row ordering and crates through migrations and services.
-3. Replace `src/data/sample-library.ts` with backend queries and remove the
+1. Wire Library (and library-backed Home rows) to the typed commands, including
+   create/edit/delete flows and loading/error states.
+2. Add tracking commands and persist progress, then replace Watchlist/Reading
+   sample data.
+3. Add crate commands and persist crates and row customisation through
+   migrations.
+4. Replace the remaining `src/data/sample-library.ts` content and remove the
    preview notice.
-4. Add component and interaction tests, including search/filter behaviour.
 5. Validate local file access (Linux portals, Android SAF) before enabling
    scanning.

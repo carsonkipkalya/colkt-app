@@ -155,6 +155,10 @@ Data is labelled sample content until Phase 3/4 commands exist.
 
 **Testing:** Rust integration tests, frontend component tests, end-to-end library flow
 
+**Status:** Backend CRUD, validation, and typed IPC contracts implemented
+(2026-12-01). Screens still use labelled sample content; wiring and
+create/edit/delete UI flows are the next step.
+
 ---
 
 ## Phase 4: Resource Linking & Local Media

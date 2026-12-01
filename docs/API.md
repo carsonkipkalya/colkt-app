@@ -166,6 +166,142 @@ type MediaItemList = {
 
 Returns paginated library entries. `hasLocalFiles` indicates whether the entry has an available associated resource.
 
+#### Detail shape
+
+`get_media_item` returns a discriminated union on `mediaType`:
+
+```ts
+type MediaItemDetail =
+  | {
+      mediaType: "movie";
+      id: string;
+      title: string;
+      description: string | null;
+      releaseYear: number | null;
+      posterUri: string | null;
+      addedAt: string;
+      updatedAt: string;
+      runtimeSeconds: number | null;
+      tracking: MovieTracking | null;
+      localResources: LocalResourceSummary[];
+    }
+  | {
+      mediaType: "tv_show";
+      id: string;
+      title: string;
+      description: string | null;
+      releaseYear: number | null;
+      posterUri: string | null;
+      addedAt: string;
+      updatedAt: string;
+      seasons: Season[];
+      tracking: ShowTracking | null;
+      localResources: LocalResourceSummary[];
+    }
+  | {
+      mediaType: "book";
+      id: string;
+      title: string;
+      description: string | null;
+      releaseYear: number | null;
+      firstPublishedYear: number | null;
+      posterUri: string | null;
+      addedAt: string;
+      updatedAt: string;
+      editions: BookEdition[];
+      tracking: BookTracking | null;
+      localResources: LocalResourceSummary[];
+    };
+
+type Season = {
+  id: string;
+  seasonNumber: number;
+  title: string | null;
+  episodes: Episode[];
+};
+
+type Episode = {
+  id: string;
+  episodeNumber: number;
+  title: string | null;
+  description: string | null;
+  runtimeSeconds: number | null;
+};
+
+type BookEdition = {
+  id: string;
+  title: string | null;
+  publisher: string | null;
+  publicationYear: number | null;
+  isbn13: string | null;
+  format: "physical" | "ebook" | "pdf" | "other" | null;
+};
+
+type MovieTracking = {
+  mediaItemId: string;
+  status: "want_to_watch" | "watching" | "completed";
+  playbackSeconds: number;
+  durationSeconds: number | null;
+  rating10: number | null;
+  updatedAt: string;
+};
+
+type ShowTracking = {
+  mediaItemId: string;
+  status: "want_to_watch" | "watching" | "completed";
+  rating10: number | null;
+  updatedAt: string;
+};
+
+type BookTracking = {
+  mediaItemId: string;
+  status: "want_to_read" | "reading" | "completed";
+  currentPage: number | null;
+  progressPercent: number | null;
+  ratingStars: number | null;
+  formatKind: "physical" | "digital" | null;
+  preferredEditionId: string | null;
+  updatedAt: string;
+};
+
+type LocalResourceSummary = {
+  id: string;
+  kind: "primary" | "additional" | "subtitle";
+  displayName: string | null;
+  sizeBytes: number | null;
+  mimeHint: string | null;
+  available: boolean;
+};
+```
+
+New entries create their type-specific extension row and a default tracking row
+(`want_to_watch` for movies and shows, `want_to_read` for books). For books,
+`releaseYear` mirrors `firstPublishedYear`.
+
+Pagination defaults to 100 items and accepts 1–200. Search is case-insensitive
+substring matching over title and description. `sort` defaults to `added`
+(newest first); `title` is case-insensitive.
+
+#### Update payload
+
+```ts
+type UpdateMediaItemInput = {
+  id: string;
+  title?: string | null;
+  description?: string | null;
+  releaseYear?: number | null;
+  posterUri?: string | null;
+  /** Movies only. */
+  runtimeSeconds?: number | null;
+  /** Books only; also sets the entry's release year. */
+  firstPublishedYear?: number | null;
+};
+```
+
+Omitted fields remain unchanged; explicit `null` clears a nullable field.
+`title: null` is rejected. Type-specific fields supplied for the wrong media
+type are rejected with `invalid_input`. The entry's media type cannot change.
+
 ### `get_media_item(input: { id: string })` → `MediaItemDetail`
 
 Returns type-specific detail as a discriminated union on `mediaType`.
@@ -233,6 +369,31 @@ The update is partial. Type-specific fields are accepted only for the matching m
 Deletes a library entry and applies the database's defined relationship and cascade rules.
 
 It must not delete original files. Local resource records must not be deleted merely because a library entry is removed.
+
+#### Library implementation status and validation
+
+The five commands above are implemented in
+`src-tauri/src/commands/library.rs`, with domain logic in
+`src-tauri/src/library/service.rs` and typed frontend wrappers in
+`src/services/library.ts`. The user-facing screens still render labelled sample
+content until tracking, crates, and local-resource wiring land.
+
+The backend validates:
+
+- ids are non-empty and free of control characters;
+- titles are 1–500 characters after trimming;
+- descriptions are at most 10,000 characters;
+- years are between 1 and 9999;
+- runtimes and playback values are non-negative;
+- season numbers are unique within a show, episode numbers unique within a
+  season, and both are within their documented ranges;
+- paging is non-negative with a limit of 1–200;
+- type-specific update fields match the entry's media type.
+
+Malformed command payloads are converted to `invalid_input` rather than
+surfacing Tauri's argument-deserialisation text. Deleting an entry cascades to
+type-specific rows, tracking rows, crate memberships, and resource links, but
+leaves `local_resource` records and original files untouched.
 
 ---
 
@@ -892,7 +1053,7 @@ type PingResponse = {
 
 #### Testing note
 
-Rust unit tests exercise command functions and `AppError` serialisation directly. Frontend Vitest tests exercise the service layer (`src/services/`) with Tauri's `invoke` mocked. Neither currently exercises a live frontend-to-Rust IPC round trip; a real integration test can be introduced once a suitable Tauri test harness is established.
+Rust unit tests exercise command functions and `AppError` serialisation directly. Library tests cover create, list (filter, search, sort, pagination), detail, update, delete, validation, cascade behaviour, local-resource summaries, and update-payload null semantics against a temporary SQLite database. Frontend Vitest tests exercise the service layer (`src/services/`) with Tauri's `invoke` mocked. Neither currently exercises a live frontend-to-Rust IPC round trip; a real integration test can be introduced once a suitable Tauri test harness is established.
 
 ---
 

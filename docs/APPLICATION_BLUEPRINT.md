@@ -381,14 +381,16 @@ Component rules:
 - Rust remains the owner of the database, persistence, and domain rules.
 - The current interface renders **explicit sample data** from
   `src/data/sample-library.ts`. A visible Home notice says so.
-- The Rust backend currently exposes only `ping`; there are no library commands
-  yet. No frontend screen writes to SQLite.
+- Library CRUD commands (`list_media_items`, `get_media_item`,
+  `create_media_item`, `update_media_item`, `delete_media_item`) are implemented
+  with structured `AppError`s and typed contracts in
+  `src/types/library.ts`. Screens still read sample content until they are wired
+  to those commands.
+- No frontend screen writes to SQLite directly.
 - Row customisation and crate creation are session-only UI state. They must not
   be mistaken for persistence.
-- When library commands arrive, screens will read through typed Tauri commands
-  (`src/types/commands.ts`, `src/services/ipc.ts`) and structured `AppError`s.
-- Search and filtering will move to Rust queries when the datasets grow; the
-  current predicates are intentionally simple.
+- Search and filtering will move fully to Rust queries when the screens are
+  wired; the current client predicates are intentionally simple.
 
 ---
 
