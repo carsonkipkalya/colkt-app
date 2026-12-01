@@ -1,0 +1,135 @@
+# Colkt Development Log
+
+## Phase 1: Foundation Validation (Completed)
+
+### Environment
+- Rust 2024 toolchain, Node.js/npm, Tauri CLI present
+- Database schema verified (`src-tauri/migrations/0001_initial.sql`, 17 tables)
+- IPC boundary verified (`ping` command)
+- Database connection verified (SQLite, WAL, migrations)
+- Error contract verified (`AppError` / `ErrorCode`)
+
+### Provisional technology validation (still outstanding)
+- GStreamer (Linux video), Media3 (Android video)
+- Foliate.js (EPUB), PDF.js (PDF)
+- Android SAF, Linux portals
+
+## Phase 1b: Agent Skills Setup (Completed 2026-12-01)
+
+Installed 16 project-level agent skills into `.agents/skills/` covering React,
+TypeScript, UI/UX, accessibility, responsive design, component architecture,
+Rust, Tauri v2, SQLite, Android, testing, and software architecture.
+
+- Registry: `skills-lock.json`
+- Documentation: `docs/AGENT_SKILLS.md`
+- `skill` tool exposed 4 immediately (codebase-design, vercel-composition-patterns,
+  vercel-react-best-practices, web-design-guidelines); the other 12 are on disk and
+  readable directly, expected to register in a new session.
+
+## Phase 2: Application Shell (Superseded)
+
+Initial scaffolding delivered a four-item sidebar (Library, Crates, Tracking,
+Settings), a minimal header, placeholder pages, and a `ping`-only IPC boundary.
+This has been corrected by Phase 2a; only the backend boundary remains valid.
+
+## Phase 2a: Brand Identity & Seven-Screen Correction (Completed 2026-12-01)
+
+### Brand layer
+- `src/styles/tokens.css` rewritten to the approved palette:
+  lime `#C6F432`, coral `#FF6B4A`, mint `#7CE0C3`, gradient, light/dark
+  surfaces, 8px/4px radii, DM Sans/Bricolage typography.
+- `src/styles/fonts.css` and locally bundled WOFF2 files; no runtime font
+  requests.
+- `src/components/brand/BrandMark.tsx` (three-slat blocky “c” with coral middle
+  slat), `Logo.tsx` (colkt + crates wordmark).
+- `src/components/icons/Icon.tsx`: geometric 2px icon set.
+- Global reset, focus ring, selection, slim scrollbars, reduced motion.
+
+### Shell
+- `AppLayout` now owns screen, query, filter, drawer and theme wiring.
+- `AppSidebar` has Archive Space grouping, six screens, vault node, pinned
+  Settings, mobile close; drawer is visibility-hidden when closed.
+- `AppHeader` has global search (`Ctrl/⌘K`, clear action), All/Cinema/Books/Local
+  filters (wrapped second row on mobile), indexed status, Settings avatar.
+- Responsive: overlay drawer ≤820px, scrollable content column, 1240px max width.
+
+### Screens
+- **Home** — stats, continue watching, continue reading, up-next panels, crates,
+  recently added, preview notice, search-aware section hiding.
+- **Library** — Books/Films/Shows rows, shelf/grid layouts, reorder/hide rows,
+  global filters and search.
+- **Crates** — crate grid with slat covers, three filters, inline crate creation
+  (session-only), empty states.
+- **Watchlist** — Watching/Up next/Finished/All tabs, progress, ratings,
+  Books cross-link.
+- **Reading** — summary strip, Reading/Up next/Finished/All tabs, page progress,
+  5-star ratings, Cinema cross-link.
+- **Local** — storage summary and split bar, file table, linked/review/missing
+  states, disabled scan control pending platform access.
+- **Settings** — functional Dark/Light/System theme (persisted), accents,
+  security and vault placeholders, about, preview-build disclosure.
+
+### Shared components
+- `PageHeader`/`SectionHeading`, `Shelf`, `CrateCard`, `EmptyState`, `Button`,
+  `MediaCard`, `MediaGrid`, `MediaList`, `TrackingBadge`.
+- `src/data/sample-library.ts`: labelled preview content, isolated for replacement.
+- `src/services/theme.ts`: stored theme, system resolution, live system listener.
+
+### Deliberate limits
+- No Rust library commands yet; nothing is persisted except the theme preference.
+- Row customisation and crate creation reset on reload.
+- Scan folder, passcode, and backup controls are disabled with explanations.
+- Playback and readers are not implemented.
+
+## Phase 3: Component Development (In Progress)
+
+### Present
+- Design tokens, global styles, local fonts
+- Brand mark and logo, icon set
+- Buttons, page/section headings, shelves, cards, empty states
+- Shell, navigation, search, filters, theme service
+
+### Still to build
+- Form inputs beyond the crate form
+- Dialog, drawer, toast
+- Skeleton, spinner (apply slat motif)
+- Rating and progress display components with tests
+- Media detail, editor, playback, and reader surfaces
+
+## Phase 4: Library CRUD (Planned)
+
+## Phase 5: Resource Linking (Planned)
+
+## Phase 6: Tracking and Crates Persistence (Planned)
+
+## Phase 7: Media Playback and Reading (Planned)
+
+## Phase 8: Platform Polish (Planned)
+
+## Phase 9: Testing and Stabilization (Planned)
+
+## Checks
+
+| Check | Result | Last run |
+|-------|--------|----------|
+| `npm run lint` | pass | 2026-12-01 |
+| `npm run build` | pass | 2026-12-01 |
+| `npm run test` | pass (2 files, 12 tests) | 2026-12-01 |
+| `cargo fmt --check` | pass | 2026-12-01 (earlier foundation) |
+| `cargo clippy -- -D warnings` | pass | 2026-12-01 (earlier foundation) |
+| `cargo test` | pass (15 tests) | 2026-12-01 (earlier foundation) |
+| Browser visual check | Home, Library, Crates, Watchlist, Reading, Local, Settings; dark/light; drawer; search; filters; row customisation; crate creation | 2026-12-01 |
+
+Rust checks were not re-run for the interface-only changes; the Rust crate was
+not modified in Phase 2a.
+
+## Next
+
+1. Implement Phase 4 Rust library commands and typed IPC reads for the seven
+   screens.
+2. Persist row ordering and crates through migrations and services.
+3. Replace `src/data/sample-library.ts` with backend queries and remove the
+   preview notice.
+4. Add component and interaction tests, including search/filter behaviour.
+5. Validate local file access (Linux portals, Android SAF) before enabling
+   scanning.
