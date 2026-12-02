@@ -5,12 +5,15 @@ import { MediaCard } from '../components/data-display/MediaCard'
 import { Button } from '../components/ui/Button'
 import { Icon } from '../components/icons/Icon'
 import {
-  matchesQuery,
-  SAMPLE_LIBRARY,
-  type MediaItem,
-  type MediaStatus,
-} from '../data/sample-library'
+  matchesTrackedQuery,
+  trackedMatchesFilter,
+  trackedToCard,
+} from '../data/tracking-view'
+import { useTracked } from '../hooks/useTracked'
+import type { MediaStatus } from '../types/media-view'
+import type { TrackedItem } from '../types/tracking'
 import { SCREEN_META, type PageProps } from '../app/navigation'
+import { TrackingEditor } from './tracking/TrackingEditor'
 import dataStyles from '../components/data-display/data-display.module.css'
 import styles from './pages.module.css'
 
@@ -23,19 +26,21 @@ const TABS: Array<{ id: ReadTab; label: string; status?: MediaStatus }> = [
   { id: 'all', label: 'All' },
 ]
 
-function matchesTab(item: MediaItem, tab: ReadTab): boolean {
+const TAB_STATUS: Record<Exclude<ReadTab, 'all'>, string> = {
+  reading: 'reading',
+  'up-next': 'want_to_read',
+  finished: 'completed',
+}
+
+function matchesTab(item: TrackedItem, tab: ReadTab): boolean {
   if (tab === 'all') return true
-  return item.status === tab
+  return item.status === TAB_STATUS[tab]
 }
 
 export function Reading({ query, filter, onNavigate }: PageProps) {
+  const tracked = useTracked()
   const [tab, setTab] = useState<ReadTab>('reading')
-
-  const bookPool = SAMPLE_LIBRARY.filter((item) => {
-    if (item.kind !== 'book') return false
-    if (filter === 'local' && !item.local) return false
-    return matchesQuery(item, query)
-  })
+  const [selected, setSelected] = useState<TrackedItem | null>(null)
 
   if (filter === 'cinema') {
     return (
@@ -60,6 +65,13 @@ export function Reading({ query, filter, onNavigate }: PageProps) {
       </div>
     )
   }
+
+  const bookPool = tracked.items.filter(
+    (item) =>
+      item.mediaType === 'book' &&
+      trackedMatchesFilter(item, filter) &&
+      matchesTrackedQuery(item, query),
+  )
 
   const counts = TABS.reduce<Record<ReadTab, number>>(
     (result, entry) => {
@@ -92,6 +104,41 @@ export function Reading({ query, filter, onNavigate }: PageProps) {
         }
       />
 
+      {tracked.preview ? (
+        <div className={styles['preview-banner']} role="note">
+          <span className={styles['preview-dot']} aria-hidden="true" />
+          <span>
+            Browser preview: these are sample books. Launch the desktop app to
+            update status, pages, and ratings.
+          </span>
+        </div>
+      ) : null}
+
+      {tracked.error ? (
+        <div className={styles['notice-error']} role="alert">
+          <div>
+            <strong>Reading progress could not be loaded.</strong>
+            <p>{tracked.error.message}</p>
+          </div>
+          <Button variant="secondary" onClick={tracked.reload}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+
+      {selected ? (
+        <TrackingEditor
+          key={selected.id}
+          item={selected}
+          preview={tracked.preview}
+          onClose={() => setSelected(null)}
+          onSaved={() => {
+            setSelected(null)
+            tracked.reload()
+          }}
+        />
+      ) : null}
+
       <div className={styles['reading-note']}>
         <span className={styles['reading-note-item']}>
           <strong>{readingNow}</strong> open {readingNow === 1 ? 'book' : 'books'}
@@ -122,13 +169,23 @@ export function Reading({ query, filter, onNavigate }: PageProps) {
         ))}
       </div>
 
-      {items.length > 0 ? (
+      {tracked.loading ? (
+        <p className={styles['row-empty']}>Loading your reading…</p>
+      ) : null}
+
+      {!tracked.loading && items.length > 0 ? (
         <div className={`${dataStyles['media-grid']} ${styles['tab-grid']}`}>
           {items.map((item) => (
-            <MediaCard key={item.id} item={item} />
+            <MediaCard
+              key={item.id}
+              item={trackedToCard(item)}
+              onOpen={() => setSelected(item)}
+            />
           ))}
         </div>
-      ) : (
+      ) : null}
+
+      {!tracked.loading && items.length === 0 ? (
         <div className={styles['empty-wrap']}>
           <EmptyState
             icon={searchActive ? 'search' : 'book'}
@@ -153,7 +210,7 @@ export function Reading({ query, filter, onNavigate }: PageProps) {
             }
           />
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

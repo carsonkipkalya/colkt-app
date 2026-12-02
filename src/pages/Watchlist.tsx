@@ -5,13 +5,15 @@ import { MediaCard } from '../components/data-display/MediaCard'
 import { Button } from '../components/ui/Button'
 import { Icon } from '../components/icons/Icon'
 import {
-  isCinema,
-  matchesQuery,
-  SAMPLE_LIBRARY,
-  type MediaItem,
-  type MediaStatus,
-} from '../data/sample-library'
+  matchesTrackedQuery,
+  trackedMatchesFilter,
+  trackedToCard,
+} from '../data/tracking-view'
+import { useTracked } from '../hooks/useTracked'
+import type { MediaStatus } from '../types/media-view'
+import type { TrackedItem } from '../types/tracking'
 import { SCREEN_META, type PageProps } from '../app/navigation'
+import { TrackingEditor } from './tracking/TrackingEditor'
 import dataStyles from '../components/data-display/data-display.module.css'
 import styles from './pages.module.css'
 
@@ -24,19 +26,21 @@ const TABS: Array<{ id: WatchTab; label: string; status?: MediaStatus }> = [
   { id: 'all', label: 'All' },
 ]
 
-function matchesTab(item: MediaItem, tab: WatchTab): boolean {
+const TAB_STATUS: Record<Exclude<WatchTab, 'all'>, string> = {
+  watching: 'watching',
+  'up-next': 'want_to_watch',
+  finished: 'completed',
+}
+
+function matchesTab(item: TrackedItem, tab: WatchTab): boolean {
   if (tab === 'all') return true
-  return item.status === tab
+  return item.status === TAB_STATUS[tab]
 }
 
 export function Watchlist({ query, filter, onNavigate }: PageProps) {
+  const tracked = useTracked()
   const [tab, setTab] = useState<WatchTab>('watching')
-
-  const cinemaPool = SAMPLE_LIBRARY.filter((item) => {
-    if (!isCinema(item)) return false
-    if (filter === 'local' && !item.local) return false
-    return matchesQuery(item, query)
-  })
+  const [selected, setSelected] = useState<TrackedItem | null>(null)
 
   if (filter === 'books') {
     return (
@@ -61,6 +65,13 @@ export function Watchlist({ query, filter, onNavigate }: PageProps) {
       </div>
     )
   }
+
+  const cinemaPool = tracked.items.filter(
+    (item) =>
+      item.mediaType !== 'book' &&
+      trackedMatchesFilter(item, filter) &&
+      matchesTrackedQuery(item, query),
+  )
 
   const counts = TABS.reduce<Record<WatchTab, number>>(
     (result, entry) => {
@@ -90,6 +101,41 @@ export function Watchlist({ query, filter, onNavigate }: PageProps) {
         }
       />
 
+      {tracked.preview ? (
+        <div className={styles['preview-banner']} role="note">
+          <span className={styles['preview-dot']} aria-hidden="true" />
+          <span>
+            Browser preview: these are sample titles. Launch the desktop app to
+            update status, ratings, and progress.
+          </span>
+        </div>
+      ) : null}
+
+      {tracked.error ? (
+        <div className={styles['notice-error']} role="alert">
+          <div>
+            <strong>The watchlist could not be loaded.</strong>
+            <p>{tracked.error.message}</p>
+          </div>
+          <Button variant="secondary" onClick={tracked.reload}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+
+      {selected ? (
+        <TrackingEditor
+          key={selected.id}
+          item={selected}
+          preview={tracked.preview}
+          onClose={() => setSelected(null)}
+          onSaved={() => {
+            setSelected(null)
+            tracked.reload()
+          }}
+        />
+      ) : null}
+
       <div className={styles.tabs} role="tablist" aria-label="Watchlist status">
         {TABS.map((entry) => (
           <button
@@ -106,13 +152,23 @@ export function Watchlist({ query, filter, onNavigate }: PageProps) {
         ))}
       </div>
 
-      {items.length > 0 ? (
+      {tracked.loading ? (
+        <p className={styles['row-empty']}>Loading your watchlist…</p>
+      ) : null}
+
+      {!tracked.loading && items.length > 0 ? (
         <div className={`${dataStyles['media-grid']} ${styles['tab-grid']}`}>
           {items.map((item) => (
-            <MediaCard key={item.id} item={item} />
+            <MediaCard
+              key={item.id}
+              item={trackedToCard(item)}
+              onOpen={() => setSelected(item)}
+            />
           ))}
         </div>
-      ) : (
+      ) : null}
+
+      {!tracked.loading && items.length === 0 ? (
         <div className={styles['empty-wrap']}>
           <EmptyState
             icon={searchActive ? 'search' : 'watchlist'}
@@ -137,7 +193,7 @@ export function Watchlist({ query, filter, onNavigate }: PageProps) {
             }
           />
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

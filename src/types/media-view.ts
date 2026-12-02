@@ -33,6 +33,15 @@ export const KIND_LABEL: Record<MediaKind, string> = {
   book: 'Book',
 }
 
+/** Presentation model for a crate card. */
+export interface CrateCardItem {
+  id: string
+  name: string
+  description: string
+  count: number
+  gradient: [string, string]
+}
+
 export function formatRating(item: Pick<MediaCardItem, 'rating' | 'kind'>): string | null {
   if (item.rating == null) return null
   return item.kind === 'book' ? `${item.rating} / 5` : `${item.rating} / 10`

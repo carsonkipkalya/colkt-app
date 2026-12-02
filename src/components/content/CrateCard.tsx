@@ -1,13 +1,15 @@
 import type { CSSProperties } from 'react'
-import type { Crate } from '../../data/sample-library'
+import type { CrateCardItem } from '../../types/media-view'
 import { Icon } from '../icons/Icon'
 import styles from './crate-card.module.css'
 
 interface CrateCardProps {
-  crate: Crate
+  crate: CrateCardItem
+  /** When provided, the card footer becomes a button that opens the crate. */
+  onOpen?: (crate: CrateCardItem) => void
 }
 
-export function CrateCard({ crate }: CrateCardProps) {
+export function CrateCard({ crate, onOpen }: CrateCardProps) {
   const coverStyle = {
     '--crate-a': crate.gradient[0],
     '--crate-b': crate.gradient[1],
@@ -28,10 +30,21 @@ export function CrateCard({ crate }: CrateCardProps) {
       <div className={styles.body}>
         <h3 className={styles.name}>{crate.name}</h3>
         <p className={styles.description}>{crate.description}</p>
-        <span className={styles.open}>
-          Open crate
-          <Icon name="arrow-up-right" size={13} />
-        </span>
+        {onOpen ? (
+          <button
+            type="button"
+            className={styles.open}
+            onClick={() => onOpen(crate)}
+          >
+            Open crate
+            <Icon name="arrow-up-right" size={13} />
+          </button>
+        ) : (
+          <span className={styles.open}>
+            Open crate
+            <Icon name="arrow-up-right" size={13} />
+          </span>
+        )}
       </div>
     </article>
   )
