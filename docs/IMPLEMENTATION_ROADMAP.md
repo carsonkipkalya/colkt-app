@@ -84,7 +84,8 @@ This roadmap organizes Colkt's V1 development into 9 dependency-aware phases. Ea
 **Testing:** Component unit tests, visual inspection, responsive breakpoint testing
 
 **Status:** Shell, brand layer, and all seven screens implemented (2026-12-01).
-Library data is live; tracking and crate shelves remain labelled sample content.
+Library, tracking, crate, and local-resource links are live; plain-browser
+previews use labelled sample content.
 
 ---
 
@@ -157,8 +158,9 @@ Library data is live; tracking and crate shelves remain labelled sample content.
 
 **Status:** Backend CRUD, validation, typed IPC contracts, and Library screen
 wiring implemented (2026-12-01). Create, edit, delete, search, shelf/grid views,
-and row customisation work against the backend in the desktop runtime. Tracking
-and crates are persisted as of Phase 5; Local remains sample content.
+and row customisation work against the backend in the desktop runtime. Tracking,
+crates, and local-resource links are persisted as of Phases 4 and 5; importing
+or scanning files remains blocked on platform validation.
 
 ---
 
@@ -196,6 +198,14 @@ and crates are persisted as of Phase 5; Local remains sample content.
 - Original files never copied, moved, renamed, or deleted
 
 **Testing:** Platform-specific testing on Linux and Android, resource linking unit tests
+
+**Status:** Index listing and confirmed link/unlink implemented (2026-12-02).
+The Local screen reads live resources, shows storage totals, and links or
+unlinks library titles with explicit confirmation. Importing and scanning are
+still blocked: they need a native picker plus validated Linux portal and
+Android SAF access, and no command accepts a frontend-supplied filesystem path.
+The acceptance criteria that require folder selection, discovery, and platform
+testing remain open.
 
 ---
 

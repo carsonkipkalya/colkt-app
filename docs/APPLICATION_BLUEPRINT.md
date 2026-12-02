@@ -204,13 +204,19 @@ Purpose: see files indexed on this device without implying ownership of the
 library entry.
 
 - Storage summary: total indexed size, split bar (Cinema / Books / Other),
-  and counters for files, linked, needs review, and missing.
-- Last-scan toolbar.
-- Table columns: File, Type, Size, Length, Linked title, Status.
+  and counters for files, linked, needs review, and missing. Totals come from
+  the indexed resources in SQLite.
+- Toolbar shows the local index in the desktop app; the sample last-scan time is
+  preview-only.
+- Table columns: File, Type, Size, Linked title, Status, Links.
 - Status values: Linked (mint), Needs review (coral), Missing (amber).
-- Filters: Books and Cinema narrow by kind; Local shows all.
+- Filters: Books and Cinema narrow by linked kind; Local shows all files.
+- Opening a file shows its links and a form to link a library title as a
+  primary file, additional file, or subtitle track. Unlinking removes one link
+  and never deletes the file or the library entry.
 - **Scan folder** is deliberately disabled until the platform file-access phase
-  (Linux portals / Android SAF) is implemented.
+  (Linux portals / Android SAF) is implemented. Until then the desktop index is
+  empty and the screen says so plainly.
 - Removing or losing a file must never delete its library entry or tracking.
 
 ### 4.7 Settings
@@ -379,10 +385,10 @@ Component rules:
 ## 8. Data, State, and Backend Boundary
 
 - Rust remains the owner of the database, persistence, and domain rules.
-- Library entries, tracking, and crates read from SQLite through typed commands.
-  Local-file screens and the Home local-file count still render **explicit
-  sample data** from `src/data/sample-library.ts`. A visible notice says which
-  parts are samples.
+- Library entries, tracking, crates, and indexed local resources read from
+  SQLite through typed commands. In a plain browser the screens still render
+  **explicit sample data** from `src/data/sample-library.ts`, with a visible
+  notice; the Tauri runtime reads real rows.
 - Library CRUD commands (`list_media_items`, `get_media_item`,
   `create_media_item`, `update_media_item`, `delete_media_item`) are implemented
   with structured `AppError`s and typed contracts in
@@ -392,11 +398,14 @@ Component rules:
   `list_tracked_items`; Watchlist, Reading, and Home use them.
 - Crate commands create, update, delete, and manage membership; Crates and Home
   use them.
+- Local-resource commands list the index and create or remove confirmed links;
+  Local uses them. Importing and scanning remain blocked on validated platform
+  file access, so no command accepts an arbitrary frontend filesystem path.
 - No frontend screen writes to SQLite directly.
 - Library row customisation remains session-only UI state until a preferences
-  command persists it. Crate data itself is persisted.
+  command persists it. Crate data and resource links are persisted.
 - Search is handled by the Rust query for library entries. Client predicates
-  remain for tracking lists and sample-backed surfaces.
+  remain for tracking lists and local resources.
 
 ---
 

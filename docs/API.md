@@ -376,9 +376,8 @@ The five commands above are implemented in
 `src-tauri/src/commands/library.rs`, with domain logic in
 `src-tauri/src/library/service.rs` and typed frontend wrappers in
 `src/services/library.ts`. The Library screen and the Home library stats and
-recently-added shelf read through these wrappers. Tracking and crates are
-implemented separately (sections 5 and 6); Local still renders labelled sample
-content until its commands land.
+recently-added shelf read through these wrappers. Tracking, crates, and local
+resource links are implemented separately (sections 5, 6, and 7).
 
 The backend validates:
 
@@ -658,6 +657,86 @@ The backend validates:
 
 ## 7. Local Resources and Watched Folders
 
+The indexed-resource commands below are implemented. Picker, watched-folder,
+and scan commands remain planned because they require validated platform file
+access and a native picker.
+
+### `list_local_resources(input?: { offset?: number; limit?: number })` → `{ items: LocalResource[]; total: number }`
+
+```ts
+type LocalResource = {
+  id: string;
+  platformKind: "file_path" | "content_uri";
+  displayName: string | null;
+  sizeBytes: number | null;
+  mimeHint: string | null;
+  available: boolean;
+  lastSeenAt: string | null;
+  createdAt: string;
+  links: LocalResourceLink[];
+};
+
+type LocalResourceLink = {
+  id: string;
+  mediaItemId: string;
+  mediaTitle: string;
+  mediaType: "movie" | "tv_show" | "book";
+  kind: "primary" | "additional" | "subtitle";
+  subtitleLanguage: string | null;
+  confirmedAt: string;
+};
+```
+
+Raw filesystem paths and Android content URIs never cross the IPC boundary.
+Resources are ordered newest first. `offset` defaults to 0; `limit` defaults to
+200 and must be between 1 and 500.
+
+### `link_local_resource(input: LinkResourceInput)` → `{ ok: true }`
+
+```ts
+type LinkResourceInput = {
+  resourceId: string;
+  mediaItemId: string;
+  kind?: "primary" | "additional" | "subtitle";
+  subtitleLanguage?: string | null;
+};
+```
+
+Creates a user-confirmed link between an indexed file and a library entry.
+`kind` defaults to `primary`. A subtitle language is stored only for subtitle
+links and is trimmed to 35 characters. Linking the same file, title, and kind
+twice returns `conflict`.
+
+### `unlink_local_resource(input: UnlinkResourceInput)` → `{ ok: true }`
+
+```ts
+type UnlinkResourceInput = {
+  resourceId: string;
+  mediaItemId: string;
+  kind: "primary" | "additional" | "subtitle";
+};
+```
+
+Removes one link. It never deletes the indexed resource, the library entry, or
+the original file. A missing link returns `not_found`.
+
+#### Local-resource implementation status
+
+The commands are implemented in `src-tauri/src/commands/local_resources.rs`,
+with logic in `src-tauri/src/local_resources/service.rs` and queries in
+`src-tauri/src/local_resources/repository.rs`. The Local screen reads the index,
+shows storage totals, opens a file to link or unlink library titles, and keeps
+all link changes behind explicit confirmation. The backend validates identifiers
+and subtitle languages, confirms the resource and library entry exist, and
+writes through a transaction.
+
+The Local screen still has no way to create an index, because importing files
+needs a native picker and platform-specific folder access. Scanning stays
+disabled until Linux portals and Android SAF are validated; see the planned
+commands below.
+
+### Planned picker and scanning commands
+
 ### `pick_files(input: { purpose: "media" | "subtitle" })` → `{ resources: LocalResource[] }`
 
 Opens the platform file picker and registers selected files as local resources.
@@ -701,18 +780,9 @@ type MatchCandidate = {
 
 `confidence` is informational only. It must never cause automatic matching.
 
-### `confirm_resource_match(input: ConfirmResourceMatchInput)` → `{ ok: true }`
-
-```ts
-type ConfirmResourceMatchInput = {
-  mediaItemId: string;
-  resourceId: string;
-  kind: "primary" | "additional" | "subtitle";
-  subtitleLanguage?: string;
-};
-```
-
-Creates a user-confirmed resource link. The backend validates the resource, library entry, and link kind.
+Confirmed links are created through `link_local_resource` above. A dedicated
+scan-confirmation command may be added when scan sessions exist; it must call
+the same validation and never link automatically.
 
 ### `reject_resource_match(input: { resourceId: string; mediaItemId: string })` → `{ ok: true }`
 
@@ -731,9 +801,8 @@ type CreateFromResourceInput = {
 
 Creates a new library entry and links the selected resource.
 
-### `unlink_resource(input: { mediaItemId: string; resourceId: string })` → `{ ok: true }`
-
-Removes the association between a library entry and a resource. Does not delete either the resource record or the original file.
+Unlinking uses `unlink_local_resource` above, which includes the link kind so a
+resource with several links is never removed ambiguously.
 
 ### `delete_resource_reference(input: { resourceId: string })` → `{ ok: true }`
 

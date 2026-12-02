@@ -161,8 +161,32 @@ belongs to the next phase so tracking and crate data can land in the same pass.
   15 new frontend tests covering tracking/crate services and card mapping.
 
 The plain-browser preview still maps the sample library and sample crates into
-the live shapes and keeps writes disabled. Local-file screens remain sample
-content until resource commands land.
+the live shapes and keeps writes disabled.
+
+## Phase 3d: Local Resource Index and Linking (Completed 2026-12-02)
+
+- `src-tauri/src/local_resources/` lists indexed resources with their confirmed
+  links and creates or removes one link at a time.
+- `list_local_resources`, `link_local_resource`, and `unlink_local_resource`
+  are registered in `src-tauri/src/commands/local_resources.rs` with typed
+  contracts in `src/types/local-resources.ts`.
+- Raw paths and Android content URIs stay in the backend; the frontend receives
+  opaque ids and display metadata.
+- Linking validates both identifiers, rejects duplicate primary/additional/
+  subtitle links, trims subtitle languages, and writes in a transaction.
+- `src/hooks/useLocalResources.ts` and `src/services/local-resources.ts` provide
+  the frontend boundary, with a read-only sample adapter for plain browsers.
+- Local now shows live storage totals and counters, filters by linked media
+  type, and opens a file to link or unlink library titles. Removing a link or
+  losing a file never deletes the library entry or tracking data.
+- Tests: 6 new Rust tests covering listing, pagination, link kinds, duplicate
+  links, validation, and unlink semantics; 6 new frontend tests for the service
+  and local-resource view helpers.
+
+**Still blocked:** importing or scanning files needs a native picker and
+validated platform file access (Linux portals, Android SAF). No command accepts
+an arbitrary frontend filesystem path, so the desktop index stays empty until
+that phase lands and the Local screen says so.
 
 ## Phase 4: Library Screens & First-Run Data (Planned)
 
@@ -180,17 +204,17 @@ content until resource commands land.
 |-------|--------|----------|
 | `npm run lint` | pass | 2026-12-02 |
 | `npm run build` | pass | 2026-12-02 |
-| `npm run test` | pass (8 files, 38 tests) | 2026-12-02 |
+| `npm run test` | pass (10 files, 44 tests) | 2026-12-02 |
 | `cargo fmt --check` | pass | 2026-12-02 |
 | `cargo clippy --all-targets -- -D warnings` | pass | 2026-12-02 |
-| `cargo test` | pass (35 tests) | 2026-12-02 |
-| Browser visual check | Home, Library, Crates, Watchlist, Reading; preview states and tracking editor | 2026-12-02 |
+| `cargo test` | pass (41 tests) | 2026-12-02 |
+| Browser visual check | Home, Library, Crates, Watchlist, Reading, Local; preview states, tracking editor, and local link panel | 2026-12-02 |
 
 ## Next
 
-1. Persist library row customisation and crate ordering through migrations.
-2. Expose episode-level marking and season/episode management in the interface.
-3. Replace the remaining `src/data/sample-library.ts` content and remove the
-   preview notice.
-4. Validate local file access (Linux portals, Android SAF) before enabling
-   scanning.
+1. Validate Linux portal and Android SAF file access, then add a native picker
+   and scanning commands that import opaque resource identifiers.
+2. Persist library row customisation and crate ordering through migrations.
+3. Expose episode-level marking and season/episode management in the interface.
+4. Persist theme and remaining preferences through the backend instead of
+   browser storage.
