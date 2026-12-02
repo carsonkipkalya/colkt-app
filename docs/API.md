@@ -376,9 +376,9 @@ The five commands above are implemented in
 `src-tauri/src/commands/library.rs`, with domain logic in
 `src-tauri/src/library/service.rs` and typed frontend wrappers in
 `src/services/library.ts`. The Library screen and the Home library stats and
-recently-added shelf read through these wrappers. Home tracking and crate
-shelves, Watchlist, Reading, Crates, and Local still render labelled sample
-content until their commands land.
+recently-added shelf read through these wrappers. Tracking and crates are
+implemented separately (sections 5 and 6); Local still renders labelled sample
+content until its commands land.
 
 The backend validates:
 
@@ -449,6 +449,14 @@ Validates nonnegative playback and duration values and ratings in the 1–10 ran
 
 ### `update_show_tracking(input: ShowTrackingPatch)` → `ShowTracking`
 
+```ts
+type ShowTrackingPatch = {
+  mediaItemId: string;
+  status?: "want_to_watch" | "watching" | "completed";
+  rating10?: number | null;
+};
+```
+
 Updates show-level tracking, including its optional rating.
 
 Show progress is derived from episode tracking. It must not become an independent, conflicting progress value.
@@ -486,17 +494,95 @@ Validates nonnegative page progress, percentage between 0 and 100, rating betwee
 
 Physical reading progress does not require a digital resource.
 
-### `get_show_progress(input: { tvShowId: string })` → `ShowProgress`
+### `get_show_progress(input: { id: string })` → `ShowProgress`
 
 ```ts
 type ShowProgress = {
   watched: number;
   total: number;
   nextEpisodeId: string | null;
+  nextSeasonNumber: number | null;
+  nextEpisodeNumber: number | null;
 };
 ```
 
-Returns the number of watched episodes, total episodes, and next unwatched episode according to the product's episode ordering rules.
+Returns the number of watched episodes, total episodes, and the next unwatched
+episode by season and episode order.
+
+### `list_tracked_items()` → `{ items: TrackedItem[] }`
+
+```ts
+type TrackedItem =
+  | {
+      mediaType: "movie";
+      id: string;
+      title: string;
+      posterUri: string | null;
+      releaseYear: number | null;
+      hasLocalFiles: boolean;
+      status: "want_to_watch" | "watching" | "completed";
+      playbackSeconds: number;
+      durationSeconds: number | null;
+      rating10: number | null;
+      updatedAt: string;
+    }
+  | {
+      mediaType: "tv_show";
+      id: string;
+      title: string;
+      posterUri: string | null;
+      releaseYear: number | null;
+      hasLocalFiles: boolean;
+      status: "want_to_watch" | "watching" | "completed";
+      rating10: number | null;
+      watchedEpisodes: number;
+      totalEpisodes: number;
+      nextEpisodeId: string | null;
+      nextSeasonNumber: number | null;
+      nextEpisodeNumber: number | null;
+      updatedAt: string;
+    }
+  | {
+      mediaType: "book";
+      id: string;
+      title: string;
+      posterUri: string | null;
+      releaseYear: number | null;
+      hasLocalFiles: boolean;
+      status: "want_to_read" | "reading" | "completed";
+      currentPage: number | null;
+      progressPercent: number | null;
+      ratingStars: number | null;
+      formatKind: "physical" | "digital" | null;
+      preferredEditionId: string | null;
+      updatedAt: string;
+    };
+```
+
+Returns every tracked entry, newest update first.
+
+#### Tracking implementation status
+
+The tracking commands are implemented in
+`src-tauri/src/commands/tracking.rs`, with domain logic in
+`src-tauri/src/tracking/service.rs`, repository queries in
+`src-tauri/src/tracking/repository.rs`, and typed frontend wrappers in
+`src/services/tracking.ts`. The Watchlist, Reading, and Home tracking shelves
+read through `list_tracked_items`; the tracking editor in Watchlist and Reading
+writes through the update commands.
+
+The backend validates:
+
+- ids are non-empty and free of control characters;
+- the entry exists and its media type matches the command;
+- playback and duration values are finite and non-negative;
+- ratings are between 1 and 10 (film and television) or 1 and 5 (books);
+- book progress is between 0 and 100 percent and pages are non-negative;
+- a preferred edition belongs to the same book.
+
+The Watchlist and Reading screens currently edit status, rating, page, percent,
+and reading format. Episode-level marking is available through
+`update_episode_tracking` but is not yet exposed in the interface.
 
 ---
 
@@ -519,14 +605,24 @@ type Crate = {
 ```ts
 type CreateCrateInput = {
   name: string;
-  description?: string;
+  description?: string | null;
   allowedMediaTypes: ("movie" | "tv_show" | "book")[];
 };
 ```
 
 ### `update_crate(input: CratePatch)` → `Crate`
 
-Updates crate fields. The backend validates changes to allowed media types against existing memberships.
+```ts
+type CratePatch = {
+  id: string;
+  name?: string;
+  description?: string | null;
+  allowedMediaTypes?: ("movie" | "tv_show" | "book")[];
+};
+```
+
+Updates crate fields. Omitted fields stay unchanged. The backend validates
+changes to allowed media types against existing memberships.
 
 ### `delete_crate(input: { id: string })` → `{ ok: true }`
 
@@ -536,9 +632,27 @@ Deletes the crate and its memberships, not the library entries.
 
 ### `add_to_crate(input: { crateId: string; mediaItemId: string })` → `{ ok: true }`
 
-Fails with `invalid_input` if the entry's media type is not allowed.
+Fails with `invalid_input` if the entry's media type is not allowed. Adding the
+same title twice is idempotent.
 
 ### `remove_from_crate(input: { crateId: string; mediaItemId: string })` → `{ ok: true }`
+
+#### Crate implementation status
+
+The crate commands are implemented in `src-tauri/src/commands/tracking.rs`, with
+domain logic in `src-tauri/src/crates/service.rs`, repository queries in
+`src-tauri/src/crates/repository.rs`, and typed frontend wrappers in
+`src/services/crates.ts`. The Crates screen lists crates and supports creating a
+crate, opening it, adding and removing library titles, and deleting the crate.
+Home shows the live crate count and the three most recently created crates.
+
+The backend validates:
+
+- names are 1–200 characters after trimming;
+- descriptions are at most 5,000 characters;
+- a crate allows at least one media type, with duplicates removed;
+- an added title exists and its media type is allowed;
+- a type cannot be removed while an existing member still uses it.
 
 ---
 

@@ -136,11 +136,37 @@ belongs to the next phase so tracking and crate data can land in the same pass.
 - Shared summary-to-card mapping lives in `src/data/library-view.ts`.
 - Tests: pagination, custom sort, and summary mapping units (7 new tests).
 
+## Phase 3c: Tracking and Crate Persistence (Completed 2026-12-02)
+
+- `src-tauri/src/tracking/` implements movie, show, episode, and book tracking
+  updates, derived show progress, and a joined `list_tracked_items` query.
+- `src-tauri/src/crates/` implements crate listing, creation, updates, deletion,
+  membership, and allowed-media-type enforcement.
+- Commands and typed contracts are exposed in
+  `src-tauri/src/commands/tracking.rs`, `src/types/tracking.ts`,
+  `src/types/crates.ts`, and `src/types/commands.ts`.
+- Frontend wrappers live in `src/services/tracking.ts` and
+  `src/services/crates.ts`; `src/hooks/useTracked.ts` and
+  `src/hooks/useCrates.ts` add loading, error, and read-only preview states.
+- Watchlist and Reading now render live tracked entries with working status
+  tabs. Opening a card shows a tracking editor for status, rating, book page,
+  progress percent, and reading format.
+- Crates now lists live crates, creates crates with allowed media types, opens a
+  crate to add or remove library titles, and deletes crates without deleting
+  library entries.
+- Home now reads tracking shelves, stats, and crates from the live commands.
+  Recently added still uses the library query.
+- Tests: 9 new Rust tests covering tracking patches, validation, episode
+  progress, tracked listing, crate CRUD, membership, and allowed-type rules;
+  15 new frontend tests covering tracking/crate services and card mapping.
+
+The plain-browser preview still maps the sample library and sample crates into
+the live shapes and keeps writes disabled. Local-file screens remain sample
+content until resource commands land.
+
 ## Phase 4: Library Screens & First-Run Data (Planned)
 
 ## Phase 5: Resource Linking (Planned)
-
-## Phase 6: Tracking and Crates Persistence (Planned)
 
 ## Phase 7: Media Playback and Reading (Planned)
 
@@ -152,20 +178,18 @@ belongs to the next phase so tracking and crate data can land in the same pass.
 
 | Check | Result | Last run |
 |-------|--------|----------|
-| `npm run lint` | pass | 2026-12-01 |
-| `npm run build` | pass | 2026-12-01 |
-| `npm run test` | pass (4 files, 23 tests) | 2026-12-01 |
-| `cargo fmt --check` | pass | 2026-12-01 |
-| `cargo clippy --all-targets -- -D warnings` | pass | 2026-12-01 |
-| `cargo test` | pass (26 tests) | 2026-12-01 |
-| Browser visual check | Home, Library, Crates, Watchlist, Reading, Local, Settings; dark/light; drawer; search; filters; row customisation; crate creation | 2026-12-01 |
+| `npm run lint` | pass | 2026-12-02 |
+| `npm run build` | pass | 2026-12-02 |
+| `npm run test` | pass (8 files, 38 tests) | 2026-12-02 |
+| `cargo fmt --check` | pass | 2026-12-02 |
+| `cargo clippy --all-targets -- -D warnings` | pass | 2026-12-02 |
+| `cargo test` | pass (35 tests) | 2026-12-02 |
+| Browser visual check | Home, Library, Crates, Watchlist, Reading; preview states and tracking editor | 2026-12-02 |
 
 ## Next
 
-1. Add tracking commands and persist progress, then replace Watchlist, Reading,
-   and the Home tracking shelves.
-2. Add crate commands and persist crates and row customisation through
-   migrations.
+1. Persist library row customisation and crate ordering through migrations.
+2. Expose episode-level marking and season/episode management in the interface.
 3. Replace the remaining `src/data/sample-library.ts` content and remove the
    preview notice.
 4. Validate local file access (Linux portals, Android SAF) before enabling

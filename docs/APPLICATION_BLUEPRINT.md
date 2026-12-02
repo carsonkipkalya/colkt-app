@@ -168,12 +168,12 @@ Purpose: user-defined collections that cut across media types.
 - Grid of crate cards. Each card has a poster-gradient cover, the three-slat
   motif, title count, name, description, and an “Open crate” affordance.
 - Filters: All crates / Ten or more / Under ten.
-- **New crate** opens an inline form (name, description) and adds the crate to
-  the current session. Newly created crates start with zero titles.
+- **New crate** opens an inline form (name, description, allowed media types).
+  Newly created crates start with zero titles. Crates persist in SQLite.
+- Opening a crate lists its titles and allows adding a library title or removing
+  a member. Deleting a crate removes memberships only.
 - Search matches crate name and description.
 - Empty state offers a direct “New crate” action.
-- Crate creation is currently session-only and must move to Rust with a
-  migration-backed command when crates are persisted.
 
 ### 4.4 Watchlist
 
@@ -379,20 +379,24 @@ Component rules:
 ## 8. Data, State, and Backend Boundary
 
 - Rust remains the owner of the database, persistence, and domain rules.
-- Library entries and the Home library stats and recently-added shelf read from
-  SQLite through typed commands. Watchlist, Reading, Crates, Local, and the Home
-  tracking shelves still render **explicit sample data** from
-  `src/data/sample-library.ts`. A visible notice says which parts are samples.
+- Library entries, tracking, and crates read from SQLite through typed commands.
+  Local-file screens and the Home local-file count still render **explicit
+  sample data** from `src/data/sample-library.ts`. A visible notice says which
+  parts are samples.
 - Library CRUD commands (`list_media_items`, `get_media_item`,
   `create_media_item`, `update_media_item`, `delete_media_item`) are implemented
   with structured `AppError`s and typed contracts in
   `src/types/library.ts`; the Library screen uses them for create, edit, delete,
   search, and listing.
+- Tracking commands update movie, show, episode, and book progress and expose
+  `list_tracked_items`; Watchlist, Reading, and Home use them.
+- Crate commands create, update, delete, and manage membership; Crates and Home
+  use them.
 - No frontend screen writes to SQLite directly.
-- Row customisation and crate creation are session-only UI state. They must not
-  be mistaken for persistence.
+- Library row customisation remains session-only UI state until a preferences
+  command persists it. Crate data itself is persisted.
 - Search is handled by the Rust query for library entries. Client predicates
-  remain only for sample-backed shelves.
+  remain for tracking lists and sample-backed surfaces.
 
 ---
 

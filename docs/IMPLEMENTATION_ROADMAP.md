@@ -158,7 +158,7 @@ Library data is live; tracking and crate shelves remain labelled sample content.
 **Status:** Backend CRUD, validation, typed IPC contracts, and Library screen
 wiring implemented (2026-12-01). Create, edit, delete, search, shelf/grid views,
 and row customisation work against the backend in the desktop runtime. Tracking
-and crate shelves still use labelled sample content.
+and crates are persisted as of Phase 5; Local remains sample content.
 
 ---
 
@@ -233,6 +233,15 @@ and crate shelves still use labelled sample content.
 - Physical book progress distinct from digital book progress
 
 **Testing:** Tracking logic unit tests, crate membership tests, data persistence tests
+
+**Status:** Core persistence implemented (2026-12-02). Tracking commands update
+movie, show, episode, and book progress with structured validation and partial
+updates. Crate commands support create, update, delete, membership, and
+allowed-type rules. Watchlist, Reading, and Home read live tracked entries;
+Crates reads live crates and supports membership editing. The tracking editor
+covers status, rating, page, percent, and reading format. Rewatch counts,
+season/episode management commands, and crate row customisation persistence
+remain outstanding.
 
 ---
 
