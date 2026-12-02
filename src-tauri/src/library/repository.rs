@@ -427,7 +427,10 @@ fn local_resources(
     Ok(resources)
 }
 
-fn movie_tracking(conn: &Connection, id: &str) -> Result<Option<MovieTracking>, AppError> {
+pub(crate) fn movie_tracking(
+    conn: &Connection,
+    id: &str,
+) -> Result<Option<MovieTracking>, AppError> {
     let row = conn
         .query_row(
             "SELECT media_item_id, status, playback_seconds, duration_seconds,
@@ -462,7 +465,7 @@ fn movie_tracking(conn: &Connection, id: &str) -> Result<Option<MovieTracking>, 
     .transpose()
 }
 
-fn show_tracking(conn: &Connection, id: &str) -> Result<Option<ShowTracking>, AppError> {
+pub(crate) fn show_tracking(conn: &Connection, id: &str) -> Result<Option<ShowTracking>, AppError> {
     let row = conn
         .query_row(
             "SELECT media_item_id, status, rating_10, updated_at
@@ -490,7 +493,7 @@ fn show_tracking(conn: &Connection, id: &str) -> Result<Option<ShowTracking>, Ap
     .transpose()
 }
 
-fn book_tracking(conn: &Connection, id: &str) -> Result<Option<BookTracking>, AppError> {
+pub(crate) fn book_tracking(conn: &Connection, id: &str) -> Result<Option<BookTracking>, AppError> {
     let row = conn
         .query_row(
             "SELECT media_item_id, status, current_page, progress_percent,

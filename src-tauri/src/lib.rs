@@ -1,7 +1,9 @@
 pub mod commands;
+mod crates;
 pub mod db;
 pub mod error;
 mod library;
+mod tracking;
 
 use tauri::Manager;
 
@@ -17,6 +19,19 @@ pub fn run() {
             commands::library::create_media_item,
             commands::library::update_media_item,
             commands::library::delete_media_item,
+            commands::tracking::update_movie_tracking,
+            commands::tracking::update_show_tracking,
+            commands::tracking::update_book_tracking,
+            commands::tracking::update_episode_tracking,
+            commands::tracking::get_show_progress,
+            commands::tracking::list_tracked_items,
+            commands::tracking::list_crates,
+            commands::tracking::create_crate,
+            commands::tracking::update_crate,
+            commands::tracking::delete_crate,
+            commands::tracking::list_crate_items,
+            commands::tracking::add_to_crate,
+            commands::tracking::remove_from_crate,
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {

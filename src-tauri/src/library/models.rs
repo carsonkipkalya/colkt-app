@@ -85,6 +85,14 @@ pub enum MovieStatus {
 }
 
 impl MovieStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::WantToWatch => "want_to_watch",
+            Self::Watching => "watching",
+            Self::Completed => "completed",
+        }
+    }
+
     pub(crate) fn from_db(value: &str) -> Result<Self, AppError> {
         match value {
             "want_to_watch" => Ok(Self::WantToWatch),
@@ -104,6 +112,14 @@ pub enum ShowStatus {
 }
 
 impl ShowStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::WantToWatch => "want_to_watch",
+            Self::Watching => "watching",
+            Self::Completed => "completed",
+        }
+    }
+
     pub(crate) fn from_db(value: &str) -> Result<Self, AppError> {
         match value {
             "want_to_watch" => Ok(Self::WantToWatch),
@@ -123,6 +139,14 @@ pub enum BookStatus {
 }
 
 impl BookStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::WantToRead => "want_to_read",
+            Self::Reading => "reading",
+            Self::Completed => "completed",
+        }
+    }
+
     pub(crate) fn from_db(value: &str) -> Result<Self, AppError> {
         match value {
             "want_to_read" => Ok(Self::WantToRead),
@@ -141,6 +165,13 @@ pub enum ReadingFormat {
 }
 
 impl ReadingFormat {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Physical => "physical",
+            Self::Digital => "digital",
+        }
+    }
+
     pub(crate) fn from_db(value: &str) -> Result<Self, AppError> {
         match value {
             "physical" => Ok(Self::Physical),
