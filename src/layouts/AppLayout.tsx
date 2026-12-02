@@ -9,6 +9,8 @@ import { Reading } from '../pages/Reading'
 import { LocalMedia } from '../pages/LocalMedia'
 import { Settings } from '../pages/Settings'
 import { useLibraryCount } from '../hooks/useLibrary'
+import { useLocalResources } from '../hooks/useLocalResources'
+import { formatBytes, totalResourceBytes } from '../data/local-resources-view'
 import { watchSystemTheme } from '../services/theme'
 import {
   SCREEN_META,
@@ -24,6 +26,8 @@ export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [libraryRevision, setLibraryRevision] = useState(0)
   const libraryCount = useLibraryCount(libraryRevision)
+  const localResources = useLocalResources()
+  const localLabel = formatBytes(totalResourceBytes(localResources.items))
   const mainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -86,6 +90,7 @@ export function AppLayout() {
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         itemCount={libraryCount}
+        localLabel={localLabel}
       />
 
       {sidebarOpen ? (

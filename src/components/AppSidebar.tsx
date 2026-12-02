@@ -22,7 +22,7 @@ export function AppSidebar({
   open = false,
   onClose,
   itemCount = 0,
-  localLabel = '142.6 GB',
+  localLabel = '0 B',
 }: AppSidebarProps) {
   function select(screen: Screen) {
     onSelect(screen)

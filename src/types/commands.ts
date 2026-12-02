@@ -36,6 +36,12 @@ import type {
   ShowTrackingPatch,
   TrackedItemList,
 } from './tracking'
+import type {
+  LinkResourceInput,
+  LocalResourceList,
+  LocalResourceQuery,
+  UnlinkResourceInput,
+} from './local-resources'
 
 export type PingResponse = {
   ok: true
@@ -116,6 +122,18 @@ export interface CommandContracts {
   }
   remove_from_crate: {
     args: { input: { crateId: string; mediaItemId: string } }
+    result: MutationResult
+  }
+  list_local_resources: {
+    args: { query?: LocalResourceQuery | null }
+    result: LocalResourceList
+  }
+  link_local_resource: {
+    args: { input: LinkResourceInput }
+    result: MutationResult
+  }
+  unlink_local_resource: {
+    args: { input: UnlinkResourceInput }
     result: MutationResult
   }
 }
