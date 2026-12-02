@@ -279,7 +279,7 @@ pub struct BookEdition {
     pub format: Option<EditionFormat>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ResourceLinkKind {
     Primary,
@@ -288,6 +288,14 @@ pub enum ResourceLinkKind {
 }
 
 impl ResourceLinkKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Primary => "primary",
+            Self::Additional => "additional",
+            Self::Subtitle => "subtitle",
+        }
+    }
+
     pub(crate) fn from_db(value: &str) -> Result<Self, AppError> {
         match value {
             "primary" => Ok(Self::Primary),

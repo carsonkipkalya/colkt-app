@@ -3,6 +3,7 @@ mod crates;
 pub mod db;
 pub mod error;
 mod library;
+mod local_resources;
 mod tracking;
 
 use tauri::Manager;
@@ -32,6 +33,9 @@ pub fn run() {
             commands::tracking::list_crate_items,
             commands::tracking::add_to_crate,
             commands::tracking::remove_from_crate,
+            commands::local_resources::list_local_resources,
+            commands::local_resources::link_local_resource,
+            commands::local_resources::unlink_local_resource,
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {
